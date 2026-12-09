@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全台稀有度計算機</title>
+<meta name="claude:search" content="全台稀有度計算機：選擇性別、身高、年薪和居住地區，用國健署身高調查與主計總處薪資中位數推估，算出全台灣大約每幾個人才有一個符合這些條件，並用一千個點的圖顯示有多稀有。可以測自己，也可以測理想型的條件現不現實。類似擇偶條件計算器、稀有度測驗。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 冷靜的數據，結果自己會說話
+   IDEA 一場千人大合照，裡面亮著的才是符合條件的人
+   PICTURE 1000 個點的人海，符合的點亮成薄荷綠
+   COLOUR 黑白為主，一個薄荷綠區塊放數字
+   TYPE Space Grotesk 700 數字、Noto Sans TC 內文
+   LAYOUT 上：數字區與人海；下：條件 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f4f4f4);--mint:#b8f5d0;--soft:light-dark(#f1f1f1,#1a1a1a);--mute:light-dark(#5c5c5c,#a8a8a8);--dot:light-dark(#d4d4d4,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button,input,select{font:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 18px 48px}
+.btn{display:block;width:100%;min-height:52px;border:2px solid var(--ink);border-radius:12px;background:var(--ink);color:var(--bg);font-weight:900;font-size:17px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+:focus-visible{outline:3px solid #19a463;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.head h1{font-size:clamp(32px,7vw,50px);font-weight:900;margin:8px 0 8px}
+.head p{color:var(--mute);margin:0 0 16px;max-width:60ch}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;min-height:48px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:99px;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:2px solid var(--ink);border-radius:20px;overflow:hidden}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}}
+.num{background:var(--mint);color:#0b0b0b;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.num .k{font-size:15px}
+.num .n{font-family:"Space Grotesk",sans-serif;font-size:clamp(56px,15vw,104px);line-height:1;white-space:nowrap}
+.num .s{font-size:18px;font-weight:700}
+.num .p{font-size:15px}
+.sea{padding:16px;min-height:300px;position:relative}
+.sea canvas{position:absolute;inset:16px;width:calc(100% - 32px);height:calc(100% - 32px)}
+</style>
+<main class="wrap">
+<header class="head"><h1>全台灣，有多少人跟你一樣？</h1><p>選幾個條件，用政府調查數據推估：在台灣，大概每幾個人才有一個符合。你可以測自己，也可以測你的理想型到底現不現實。</p></header>
+<div class="tabs" role="group" aria-label="模式"><button id="mSelf" aria-pressed="true">測我自己</button><button id="mIdeal" aria-pressed="false">測理想型</button></div>
+<section class="stage">
+  <div class="num" aria-live="polite"><div class="k" id="nk">在同性別的成年人中</div><div class="n" id="nn">--</div><div class="s" id="ns">--</div><div class="p" id="np"></div></div>
+  <div class="sea"><canvas id="sea" role="img" aria-label="一千個點，亮起的點代表符合條件的人"></canvas></div>
+</section>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px 22px;margin-top:22px;background:var(--soft);border-radius:20px;padding:20px}
+.f label{display:block;font-weight:700;margin-bottom:6px}
+.f select,.f input[type=number]{width:100%;min-height:50px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;font-size:17px;background:var(--bg);color:var(--ink)}
+.f input[type=range]{width:100%;accent-color:#19a463;height:32px}
+.f .h{font-size:13px;color:var(--mute);margin-top:4px}
+.rv{float:right;font-weight:900}
+.seg{display:flex;gap:8px}.seg button{flex:1;min-height:48px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:12px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section class="form" aria-label="條件">
+  <div class="f"><label id="gl">性別</label><div class="seg" role="group" aria-labelledby="gl"><button data-g="m" aria-pressed="true">男</button><button data-g="f" aria-pressed="false">女</button></div></div>
+  <div class="f"><label for="h"><span id="hl">身高至少</span> <span class="rv" id="hv"></span></label><input id="h" type="range" min="145" max="195" value="175"></div>
+  <div class="f"><label for="s"><span id="sl">年薪至少</span> <span class="rv" id="sv"></span></label><input id="s" type="range" min="0" max="300" step="5" value="80"><div class="h">萬元／年，含年終；0 代表不限</div></div>
+  <div class="f"><label for="r">住在哪裡</label><select id="r"></select></div>
+</section>
+
+<style>
+.det{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.det div{border:2px solid var(--ink);border-radius:14px;padding:14px}
+.det b{display:block;font-size:14px;color:var(--mute)}
+.det span{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-size:28px;white-space:nowrap}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:20px}
+.verdict{font-size:20px;font-weight:900;margin-top:20px}
+.src{font-size:13px;color:var(--mute);margin-top:22px}
+.more{margin-top:22px}.more h3{font-size:18px;margin-bottom:10px}
+.more a{display:block;border:2px solid var(--ink);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:10px;text-decoration:none;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:18px;z-index:9}
+.modal.on{display:flex}.modal .in{background:var(--bg);border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+.modal img{width:100%;border-radius:10px;display:block}.modal p{font-size:14px;text-align:center;margin:10px 0}
+</style>
+<p class="verdict" id="vd"></p>
+<section class="det" id="det"></section>
+<div class="acts"><button class="btn" id="sh">產生稀有度圖卡</button><button class="btn ghost" id="cp">複製連結給朋友</button></div>
+<div id="more"></div>
+<p class="src">推估方式：身高以國健署國民營養健康調查為基準，男性平均約 172 公分、女性約 160 公分，假設常態分布（標準差男 6.3、女 5.6 公分）。年薪以主計總處 2025 年本國籍全時受僱員工總薪資中位數 60.2 萬元、平均數 80.6 萬元，假設對數常態分布，只適用於有全職工作的人。地區以各地人口占全台比例粗估。各條件視為互相獨立，實際情況可能有落差。結果僅供娛樂參考。</p>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="分享卡片"><div class="in"><img id="cardimg" alt="稀有度圖卡"><p id="tip">長按圖片即可儲存</p><div class="acts"><button class="btn" id="dl">儲存圖片</button><button class="btn ghost" id="close">關閉</button></div></div></div>
+<canvas id="cv" width="1080" height="1350" hidden></canvas>
+
+<script>window.MORE_LINKS=[{"t": "你是哪種台灣社畜？12 題人格測驗", "url": "https://onlyhandrubbing.github.io/baokuan/shechu.html"}, {"t": "雙人默契大考驗：朋友能猜對你幾題？", "url": "https://onlyhandrubbing.github.io/baokuan/moqi.html"}, {"t": "買房絕望計算機：你要不吃不喝幾年？", "url": "https://onlyhandrubbing.github.io/baokuan/maifang.html"}]</script>
+<script>
+{
+const MORE=window.MORE_LINKS||[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=[['不限',1],['雙北（台北＋新北）',.28],['台北市',.105],['新北市',.172],['桃園市',.098],['台中市',.122],['台南市',.079],['高雄市',.116],['其他縣市',.308]];
+$('r').innerHTML=R.map((r,i)=>`<option value="${i}">${r[0]}</option>`).join('');
+const H={m:[171.8,6.3],f:[160.2,5.6]};
+const MU=Math.log(60.2),SG=Math.sqrt(2*Math.log(80.6/60.2));
+function ncdf(x){const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+let mode='self',g='m';
+try{const o=JSON.parse(localStorage.getItem('xiyou-v1')||'{}');if(o.h)$('h').value=o.h;if(o.s!=null)$('s').value=o.s;if(o.r)$('r').value=o.r;if(o.g)g=o.g;if(o.mode)mode=o.mode}catch(e){}
+const fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:0});
+let cur={};
+function calc(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));
+  $('mSelf').setAttribute('aria-pressed',mode==='self');$('mIdeal').setAttribute('aria-pressed',mode==='ideal');
+  const h=+$('h').value,s=+$('s').value,ri=+$('r').value;
+  $('hl').textContent=mode==='self'?'我的身高':'身高至少';$('sl').textContent=mode==='self'?'我的年薪':'年薪至少';
+  $('hv').textContent=h+' 公分';$('sv').textContent=s?s+' 萬':'不限';
+  const [m,sd]=H[g];
+  const ph=1-ncdf((h-m)/sd);                 // share at or above height
+  const ps=s>0?1-ncdf((Math.log(s)-MU)/SG):1; // share at or above salary
+  const pr=R[ri][1];
+  const p=ph*ps*pr,one=p>0?1/p:Infinity;
+  const who=g==='m'?'男性':'女性';
+  cur={p,one,h,s,ri,who};
+  $('nk').textContent=mode==='self'?`在台灣${who}中，條件跟你一樣好或更好的人`:`在台灣${who}中，符合你理想型條件的人`;
+  $('nn').textContent=p>=.1?Math.round(p*100)+'%':p>=.001?(p*100).toFixed(1)+'%':(p*100).toFixed(2)+'%';
+  $('ns').textContent=isFinite(one)?(one<1.5?'幾乎人人都符合':'每 '+fmt(one)+' 人才有 1 個'):'--';
+  $('np').textContent=mode==='self'?'數字越小，代表你越稀有':'數字越小，代表越難遇到';
+  const lv=one<5?['很常見','路上隨便都遇得到']:one<20?['有點少','一間公司裡會有幾個']:one<100?['稀有','一個大型活動裡大概才幾個']:one<1000?['非常稀有','一整間學校才找得到幾個']:['傳說等級','可能要整個城市翻過來找'];
+  $('vd').textContent=(mode==='self'?'你的稀有度：':'你的理想型：')+lv[0]+'。'+lv[1]+'。';
+  $('det').innerHTML=[[mode==='self'?'身高 '+h+' 公分以上':'身高至少 '+h,ph],[s?'年薪 '+s+' 萬以上':'年薪不限',ps],[R[ri][0],pr]].map(x=>`<div><b>${esc(x[0])}</b><span>${x[1]>=.995?'約 100%':(x[1]*100).toFixed(x[1]<.01?2:1)+'%'}</span></div>`).join('');
+  draw();
+  try{localStorage.setItem('xiyou-v1',JSON.stringify({h,s,r:ri,g,mode}))}catch(e){}
+}
+const sea=$('sea');
+function draw(){
+  const W=sea.clientWidth,Hh=sea.clientHeight;if(!W)return;
+  const dpr=devicePixelRatio||1;sea.width=W*dpr;sea.height=Hh*dpr;const c=sea.getContext('2d');c.scale(dpr,dpr);
+  const cols=40,rows=25,gap=Math.min(W/cols,Hh/rows),r=gap*.32,ox=(W-gap*cols)/2+gap/2,oy=(Hh-gap*rows)/2+gap/2;
+  const lit=Math.max(cur.p>0?1:0,Math.round(cur.p*1000));
+  const pr0=document.createElement('i');pr0.style.color='var(--dot)';document.body.appendChild(pr0);const dot=getComputedStyle(pr0).color||'#ccc';pr0.remove();
+  // deterministic scatter
+  const idx=[...Array(1000).keys()];let seed=7;for(let i=999;i>0;i--){seed=(seed*16807)%2147483647;const j=seed%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}
+  const on=new Set(idx.slice(0,lit));
+  for(let i=0;i<1000;i++){const x=ox+(i%cols)*gap,y=oy+Math.floor(i/cols)*gap;c.beginPath();c.arc(x,y,on.has(i)?r*1.5:r,0,7);c.fillStyle=on.has(i)?'#19a463':dot;c.fill()}
+}
+const ro=new ResizeObserver(draw);ro.observe(sea);
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{g=b.dataset.g;calc()});
+$('mSelf').onclick=()=>{mode='self';calc()};$('mIdeal').onclick=()=>{mode='ideal';calc()};
+['h','s','r'].forEach(k=>$(k).addEventListener('input',calc));
+$('more').innerHTML=MORE.length?`<div class="more"><h3>再玩一個</h3>${MORE.map(m=>`<a href="${esc(m.url)}">${esc(m.t)}</a>`).join('')}</div>`:'';
+$('cp').onclick=async()=>{const u=location.href.split('#')[0];try{await navigator.clipboard.writeText(`在台灣每 ${fmt(cur.one)} 人才有 1 個跟我一樣，你多稀有？ ${u}`);$('cp').textContent='已複製'}catch(e){$('cp').textContent=u}};
+$('sh').onclick=async()=>{
+  try{await document.fonts.ready}catch(e){}
+  const cv=$('cv'),c=cv.getContext('2d'),F='"Noto Sans TC",sans-serif';
+  c.fillStyle='#0b0b0b';c.fillRect(0,0,1080,1350);c.fillStyle='#b8f5d0';c.fillRect(0,0,1080,560);
+  c.fillStyle='#0b0b0b';c.font='700 46px '+F;c.fillText(mode==='self'?'在台灣，跟我一樣稀有的人':'在台灣，符合我理想型的人',80,130);
+  c.font='700 230px "Space Grotesk",sans-serif';c.fillText($('nn').textContent,70,380);
+  c.font='900 60px '+F;c.fillText($('ns').textContent,80,480);
+  const lit=Math.max(1,Math.round(cur.p*1000));let seed=7;const idx=[...Array(1000).keys()];for(let i=999;i>0;i--){seed=(seed*16807)%2147483647;const j=seed%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}
+  const on=new Set(idx.slice(0,lit));
+  for(let i=0;i<1000;i++){const x=90+(i%40)*23.3,y=630+Math.floor(i/40)*21;c.beginPath();c.arc(x,y,on.has(i)?9:5,0,7);c.fillStyle=on.has(i)?'#b8f5d0':'#3a3a3a';c.fill()}
+  c.fillStyle='#f4f4f4';c.font='700 40px '+F;c.fillText('你有多稀有？全台稀有度計算機',80,1260);
+  const url=cv.toDataURL('image/png');$('cardimg').src=url;$('modal').classList.add('on');
+  $('dl').onclick=async()=>{try{if(window.claude&&claude.use){const dw=await claude.use('downloads');if(dw){const bb=await(await fetch(url)).blob();await dw.save({filename:'xiyou.png',data:bb});return}}}catch(e){}try{const b=await(await fetch(url)).blob(),f=new File([b],'xiyou.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+    try{const a=document.createElement('a');a.href=url;a.download='xiyou.png';a.click()}catch(e){}$('tip').textContent='如果沒有開始下載，請長按上面的圖片儲存'};
+};
+$('close').onclick=()=>$('modal').classList.remove('on');
+calc();
+}
+</script>
+</body>
+</html>

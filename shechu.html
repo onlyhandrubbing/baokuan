@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台灣社畜人格測驗</title>
+<meta name="claude:search" content="一個 12 題的台灣上班族惡搞人格測驗，依下班、心態、花錢、開會四個面向，測出 16 種社畜人格之一。結果做成一張員工識別證樣式的卡片，可以存圖分享。類似 MBTI、SBTI 的娛樂向心理測驗。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 辦公室的冷笑話，厭世但不刻薄
+   IDEA 公司發的員工識別證與打卡鐘
+   PICTURE 一張大大的識別證，結果蓋上紅色印章
+   COLOUR 螢光筆黃為主、黑字、印章紅
+   TYPE Noto Sans TC 900 標題，400 內文
+   LAYOUT 手機單欄：標題、證件、按鈕 */
+:root{color-scheme:light dark;--bg:light-dark(#ffe14d,#1b1a12);--ink:light-dark(#141414,#f6f1d8);--card:light-dark(#fffdf3,#2a281c);--red:#e3262f;--mute:light-dark(#5b5640,#b9b394);--line:light-dark(#141414,#f6f1d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:24px 18px 48px}
+.btn{display:block;width:100%;min-height:52px;border:3px solid var(--line);background:var(--ink);color:var(--bg);font-weight:900;font-size:18px;border-radius:14px;box-shadow:4px 4px 0 var(--red)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:none}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.badge{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:22px;position:relative;box-shadow:6px 6px 0 var(--line)}
+.badge:before{content:"";position:absolute;top:-16px;left:50%;width:70px;height:26px;margin-left:-35px;background:var(--bg);border:3px solid var(--line);border-radius:8px}
+.co{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);border-bottom:2px dashed var(--mute);padding-bottom:10px;margin-bottom:16px}
+.hero h1{font-size:clamp(34px,9vw,48px);font-weight:900}
+.hero p{color:var(--mute);margin:12px 0 20px}
+.face{width:96px;height:96px;border:3px solid var(--line);border-radius:14px;display:grid;place-items:center;font-size:44px;font-weight:900;background:var(--bg);float:right;margin:0 0 10px 12px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.meta span{border:2px solid var(--line);border-radius:99px;padding:2px 12px;font-size:14px}
+</style>
+<main class="wrap" id="app">
+<section id="home" class="hero">
+  <div class="badge">
+    <div class="co"><span>台灣社畜股份有限公司</span><span>員工識別證</span></div>
+    <div class="face" aria-hidden="true">?</div>
+    <h1>你是哪一種台灣社畜？</h1>
+    <p>12 題、1 分鐘。測出你在 16 種社畜人格裡屬於哪一型，還有你的最佳同事和天敵。</p>
+    <div class="meta"><span>不用註冊</span><span>16 種結果</span><span>純屬娛樂</span></div>
+    <button class="btn" id="start">打卡上班，開始測驗</button>
+  </div>
+</section>
+</main>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.bar{flex:1;height:14px;border:3px solid var(--line);border-radius:99px;overflow:hidden;background:var(--card)}
+.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.qn{font-weight:900;font-size:15px;white-space:nowrap}
+.q h2{font-size:clamp(24px,6.5vw,30px);font-weight:900;margin:8px 0 20px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;font-size:17px;min-height:64px;transition:transform .12s}
+.opt:active{transform:translate(3px,3px)}
+.back{background:none;border:0;color:var(--mute);text-decoration:underline;padding:10px 0;min-height:44px}
+</style>
+
+<style>
+.res .badge{padding-top:26px}
+.code{font-size:15px;font-weight:700;letter-spacing:.1em;color:var(--mute)}
+.res h1{font-size:clamp(32px,9vw,44px);font-weight:900;margin:6px 0 4px}
+.stamp{position:absolute;right:16px;top:58px;border:4px solid var(--red);color:var(--red);font-weight:900;padding:4px 10px;border-radius:8px;transform:rotate(12deg);font-size:18px;animation:st .5s ease-out both}
+@keyframes st{from{transform:rotate(12deg) scale(2.2);opacity:0}}
+.desc{font-size:17px;margin:14px 0}
+.axes{margin:18px 0}
+.ax{margin-bottom:12px;font-size:14px}
+.ax .l{display:flex;justify-content:space-between;font-weight:700}
+.ax .t{height:12px;border:2px solid var(--line);border-radius:99px;overflow:hidden;background:var(--bg);margin-top:4px}
+.ax .t i{display:block;height:100%;background:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:18px 0}
+.box{border:3px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.box b{display:block;font-size:13px;color:var(--mute)}
+.box span{font-weight:900;font-size:17px}
+.acts{display:grid;gap:12px;margin-top:20px}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:20px}
+.more{margin-top:28px}
+.more h3{font-size:18px;margin-bottom:10px}
+.more a{display:block;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;text-decoration:none;font-weight:700;background:var(--card)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:9}
+.modal.on{display:flex}
+.modal .in{background:var(--card);border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+.modal img{width:100%;border-radius:10px;display:block}
+.modal p{font-size:14px;color:var(--mute);text-align:center;margin:10px 0}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="分享卡片">
+  <div class="in"><img id="cardimg" alt="你的社畜人格卡片"><p id="tip">長按圖片即可儲存，再發到 Threads 或 IG 限動</p>
+  <div class="acts"><button class="btn" id="dl">儲存圖片</button><button class="btn ghost" id="close">關閉</button></div></div>
+</div>
+<canvas id="cv" width="1080" height="1350" hidden></canvas>
+
+<script>window.MORE_LINKS=[{"t": "雙人默契大考驗：朋友能猜對你幾題？", "url": "https://onlyhandrubbing.github.io/baokuan/moqi.html"}, {"t": "買房絕望計算機：你要不吃不喝幾年？", "url": "https://onlyhandrubbing.github.io/baokuan/maifang.html"}, {"t": "全台稀有度：每幾個人才有一個你？", "url": "https://onlyhandrubbing.github.io/baokuan/xiyou.html"}]</script>
+<script>
+{
+const MORE = window.MORE_LINKS || [];
+const AX = [
+ {k:['閃','卷'], n:['準時閃人','自願內卷'], t:'下班'},
+ {k:['耗','擺'], n:['精神內耗','佛系擺爛'], t:'心態'},
+ {k:['月','存'], n:['月光花完','死守存款'], t:'錢包'},
+ {k:['嗆','隱'], n:['開會敢嗆','透明隱形'], t:'開會'}
+];
+const Q = [
+ [0,'17:59，老闆走過來說「你等一下有空嗎？」',['「我等等有約欸」，18:00 準時刷卡','「有啊」，心裡默默取消晚餐']],
+ [1,'週日晚上想到明天要上班，你會？',['開始焦慮，把下週行程想過三遍','「明天的事明天的我會處理」']],
+ [2,'發薪日當天，你第一件事？',['打開購物車，全部結帳','先轉一筆到存款帳戶再說']],
+ [3,'會議上主管的提案明顯有問題，你？',['直接舉手：「我覺得這樣不行」','點頭稱是，會後在群組吐槽']],
+ [0,'同事都還在座位上，只有你做完了。你？',['包包一背就走，誰也攔不住','再待一下，裝忙到大家都走']],
+ [1,'被主管當眾念了一句，晚上你會？',['躺在床上重播那個畫面到半夜','睡一覺就忘了，誰還記得']],
+ [2,'朋友揪你去吃一客 1,500 的燒肉？',['走啊！人生苦短','我算一下這個月預算再回你']],
+ [3,'部門群組有人問「這是誰負責的？」',['「我負責的，有什麼問題？」','先已讀，等別人回']],
+ [0,'假日收到主管 LINE 訊息？',['不讀不回，週一再說','秒讀秒回，還附上貼圖']],
+ [1,'年度考核拿到普通分數？',['開始懷疑自己是不是不適合這行','「普通就普通，又不會少領薪水」']],
+ [2,'你的年終獎金通常會？',['出國、換手機，一個月內花光','存起來，或是拿去投資']],
+ [3,'尾牙抽到要上台表演？',['好啊，我直接開唱','當天突然肚子痛請假']]
+];
+// 16 types: key = 4 chars
+const T = {
+'閃耗月嗆':['下班暴走的嘴砲詩人','白天在會議上什麼都敢講，晚上卻在床上反省自己是不是講太多。準時下班之後，用購物撫平一天的傷口。','「我只是說出大家不敢說的」'],
+'閃耗月隱':['靜音模式的購物狂','開會像空氣，下班像閃電。心裡小劇場很多，最後都化成購物車裡的商品。','「我沒事，我只是想買個東西」'],
+'閃耗存嗆':['精打細算的正義魔人','該爭的權益一定爭，該存的錢一毛不少。只是每天晚上都在腦內跟老闆吵架。','「這不合理，而且也不划算」'],
+'閃耗存隱':['安靜存錢的焦慮松鼠','準時下班，默默存錢，表面雲淡風輕，內心一直在想「萬一被裁員怎麼辦」。','「我先存一下，以防萬一」'],
+'閃擺月嗆':['帥氣下班的人間清醒','工作只是工作，下班就是自己的人生。敢講、敢花、敢走，同事都偷偷羨慕你。','「薪水沒有包含我的靈魂」'],
+'閃擺月隱':['準時登出的快樂廢柴','六點一到立刻變身，錢花完再說，事情交給明天的自己。公司裡最療癒的存在。','「人生好短，先吃再說」'],
+'閃擺存嗆':['冷靜的 FIRE 預備役','工作就是存錢的工具，不加班、不內耗、該講就講。目標是比老闆早退休。','「再存幾年我就自由了」'],
+'閃擺存隱':['隱世高人型社畜','沒人知道你在想什麼，也沒人知道你存了多少錢。某天突然離職去環島，大家才發現你的存在。','「嗯，好，收到」'],
+'卷耗月嗆':['燃燒自己的熱血主管候選人','最晚走、最敢講、最會想太多。為公司燃燒，再用薪水犒賞自己，是辦公室裡的永動機。','「這個我來，我今晚弄完」'],
+'卷耗月隱':['默默加班的深夜外送客','沒人叫你加班，你自己留下來。邊焦慮邊做，晚餐是 22:00 的外送，月底一看帳戶歸零。','「我把這個收一收就走（三小時後）」'],
+'卷耗存嗆':['卷到極致的完美主義者','工作要最好、存款要最多、意見要最對。效率驚人，但腦袋從來沒有真正下班。','「這樣還不夠好」'],
+'卷耗存隱':['沉默的超級備胎','什麼都會做、什麼都做了，但沒人知道是你做的。存款穩定增加，焦慮也是。','「沒關係，我來補」'],
+'卷擺月嗆':['加班也很開心的派對王','加班照樣嘻嘻哈哈，開會一樣敢講，下班直接續攤。公司是你的第二個家。','「做完一起去吃宵夜啊」'],
+'卷擺月隱':['被動加班的佛系員工','大家都在加班你也在，但你其實在滑手機。錢的去向是個謎，心態倒是很穩。','「大家都還沒走，那我也再等等」'],
+'卷擺存嗆':['冷血高效的升遷機器','加班是策略，存錢是紀律，發言是政治。你不是在上班，你是在下一盤很大的棋。','「我們看數據說話」'],
+'卷擺存隱':['無聲的公司地基','你不出聲，但公司少了你就會倒。穩定、耐操、會存錢，是每個主管最想要的員工。','「好的，我處理」']
+};
+const BEST = s => s.split('').map((c,i)=> i==1? AX[1].k[1-AX[1].k.indexOf(c)] : c).join('');
+const ENEMY = s => s.split('').map((c,i)=> i==1? c : AX[i].k[1-AX[i].k.indexOf(c)]).join('');
+
+const app = document.getElementById('app');
+let ans = [];
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function q(i){
+  const [ax,txt,opts] = Q[i];
+  app.innerHTML = `<section class="q"><div class="top"><div class="bar"><i style="width:${i/Q.length*100}%"></i></div><span class="qn">${i+1} / ${Q.length}</span></div>
+  <h2>${esc(txt)}</h2>${opts.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')}
+  ${i?'<button class="back" id="bk">上一題</button>':''}</section>`;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.j; i+1<Q.length? q(i+1) : result();});
+  const bk=document.getElementById('bk'); if(bk) bk.onclick=()=>q(i-1);
+  window.scrollTo(0,0);
+}
+
+function score(){
+  const s=[0,0,0,0];
+  Q.forEach((x,i)=>{ if(ans[i]===0) s[x[0]]++; });
+  return s; // count of first-letter picks per axis (out of 3)
+}
+
+let cur=null;
+function result(){
+  const s=score();
+  const code=s.map((v,i)=>AX[i].k[v>=2?0:1]).join('');
+  const [name,desc,quote]=T[code];
+  cur={code,name,desc,quote,s};
+  try{localStorage.setItem('shechu-last',code)}catch(e){}
+  app.innerHTML = `<section class="res"><div class="badge">
+    <div class="co"><span>台灣社畜股份有限公司</span><span>員工識別證</span></div>
+    <div class="stamp">認證社畜</div>
+    <div class="code">職等代碼 ${esc(code)}</div>
+    <h1>${esc(name)}</h1>
+    <p class="desc">${esc(desc)}</p>
+    <div class="box"><b>你的口頭禪</b><span>${esc(quote)}</span></div>
+    <div class="axes">${AX.map((a,i)=>{const p=Math.round(s[i]/3*100);return `<div class="ax"><div class="l"><span>${a.n[0]} ${p}%</span><span>${a.n[1]} ${100-p}%</span></div><div class="t"><i style="width:${p}%"></i></div></div>`}).join('')}</div>
+    <div class="grid">
+      <div class="box"><b>最佳同事</b><span>${esc(T[BEST(code)][0])}</span></div>
+      <div class="box"><b>天敵</b><span>${esc(T[ENEMY(code)][0])}</span></div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="share">產生我的識別證圖卡</button>
+      <button class="btn ghost" id="copy">複製測驗連結，叫同事來測</button>
+      <button class="btn ghost" id="again">重新測一次</button>
+    </div>
+    <p class="note">本測驗純屬娛樂，沒有任何心理學依據。</p>
+  </div>
+  ${MORE.length?`<div class="more"><h3>再玩一個</h3>${MORE.map(m=>`<a href="${esc(m.url)}">${esc(m.t)}</a>`).join('')}</div>`:''}
+  </section>`;
+  document.getElementById('share').onclick=card;
+  document.getElementById('again').onclick=()=>{ans=[];q(0)};
+  const cp=document.getElementById('copy');
+  cp.onclick=async()=>{const u=location.href.split('#')[0];try{await navigator.clipboard.writeText('我是「'+name+'」，你是哪種社畜？ '+u);cp.textContent='已複製，貼給同事吧'}catch(e){cp.textContent=u}};
+  window.scrollTo(0,0);
+}
+
+function wrapText(c,t,x,y,w,lh){let line='';for(const ch of t){if(c.measureText(line+ch).width>w){c.fillText(line,x,y);line=ch;y+=lh}else line+=ch}c.fillText(line,x,y);return y}
+async function card(){
+  try{await document.fonts.ready}catch(e){}
+  const cv=document.getElementById('cv'),c=cv.getContext('2d'),F='"Noto Sans TC",sans-serif';
+  c.fillStyle='#ffe14d';c.fillRect(0,0,1080,1350);
+  c.fillStyle='#141414';c.fillRect(110,110,880,1140);
+  c.fillStyle='#fffdf3';c.fillRect(90,90,880,1140);
+  c.strokeStyle='#141414';c.lineWidth=8;c.strokeRect(90,90,880,1140);
+  c.fillStyle='#ffe14d';c.fillRect(470,60,140,56);c.strokeRect(470,60,140,56);
+  c.fillStyle='#5b5640';c.font='500 34px '+F;c.fillText('台灣社畜股份有限公司　員工識別證',150,200);
+  c.fillStyle='#141414';c.font='700 44px '+F;c.fillText('職等代碼 '+cur.code,150,300);
+  c.font='900 100px '+F;let y=wrapText(c,cur.name,150,430,780,116);
+  c.font='400 42px '+F;c.fillStyle='#3a3626';y=wrapText(c,cur.desc,150,y+90,780,60);
+  c.fillStyle='#141414';c.font='900 46px '+F;y=wrapText(c,cur.quote,150,y+90,780,66);
+  y+=56;AX.forEach((a,i)=>{const p=cur.s[i]/3;c.font='700 32px '+F;c.fillStyle='#141414';c.fillText(a.n[0],150,y);c.textAlign='right';c.fillText(a.n[1],930,y);c.textAlign='left';
+    c.fillStyle='#ffe14d';c.fillRect(150,y+16,780,22);c.fillStyle='#141414';c.fillRect(150,y+16,780*p,22);c.lineWidth=4;c.strokeRect(150,y+16,780,22);y+=76});
+  c.save();c.translate(820,290);c.rotate(.2);c.strokeStyle='#e3262f';c.lineWidth=10;c.strokeRect(-150,-60,300,110);c.fillStyle='#e3262f';c.font='900 56px '+F;c.textAlign='center';c.fillText('認證社畜',0,15);c.restore();
+  c.fillStyle='#141414';c.font='900 38px '+F;c.textAlign='center';c.fillText('你是哪種社畜？12 題測出來',540,1305);c.textAlign='left';
+  const url=cv.toDataURL('image/png');
+  document.getElementById('cardimg').src=url;
+  document.getElementById('modal').classList.add('on');
+  document.getElementById('dl').onclick=async()=>{try{if(window.claude&&claude.use){const dw=await claude.use('downloads');if(dw){const bb=await(await fetch(url)).blob();await dw.save({filename:'shechu.png',data:bb});return}}}catch(e){}
+    try{const b=await (await fetch(url)).blob();const f=new File([b],'shechu.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'我是「'+cur.name+'」'});return}}catch(e){}
+    try{const a=document.createElement('a');a.href=url;a.download='shechu.png';a.click()}catch(e){}
+    document.getElementById('tip').textContent='如果沒有開始下載，請長按上面的圖片儲存';
+  };
+}
+document.getElementById('close').onclick=()=>document.getElementById('modal').classList.remove('on');
+document.getElementById('start').onclick=()=>q(0);
+}
+</script>
+</body>
+</html>

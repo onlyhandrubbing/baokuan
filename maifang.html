@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>買房絕望計算機</title>
+<meta name="claude:search" content="台灣買房絕望計算機：輸入月薪、城市與存錢比例，用內政部房價所得比和主計總處薪資中位數，算出你要不吃不喝幾年才買得起房、存到頭期款要幾年、幾歲才能買房，還有房貸月付佔收入多少。結果可存成圖卡分享。類似房價負擔試算、購屋能力計算器。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 苦笑的現實，數字說話不說教
+   IDEA 工地圍籬上的倒數看板與一棟正在蓋的公寓
+   PICTURE 一棟大樓，你存到的比例會把樓層一層層點亮
+   COLOUR 水泥灰為底、工程橘強調、黑字
+   TYPE Noto Sans TC 900 數字 / 400 內文
+   LAYOUT 上方大數字與大樓，下方輸入，再下方細節 */
+:root{color-scheme:light dark;--bg:light-dark(#d9d6cf,#1c1b19);--ink:light-dark(#151412,#efece4);--card:light-dark(#f4f2ec,#2a2926);--o:#ff7a00;--mute:light-dark(#5e5a52,#aaa498);--line:light-dark(#151412,#efece4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button,input,select{font:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:22px 18px 48px}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--o);color:#151412;font-weight:900;font-size:18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.tape{background:repeating-linear-gradient(-45deg,var(--o) 0 22px,#151412 22px 44px);height:14px}
+.head h1{font-size:clamp(32px,7vw,48px);font-weight:900;margin:18px 0 6px}
+.head p{color:var(--mute);margin:0 0 18px}
+.stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}}
+.board{background:#151412;color:#efece4;border-radius:20px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.board .k{font-size:15px;opacity:.8}
+.board .n{font-size:clamp(64px,18vw,120px);font-weight:900;line-height:1;color:var(--o);white-space:nowrap}
+.board .n small{font-size:.32em;color:#efece4;margin-left:6px}
+.board .s{font-size:17px}
+.bld{min-height:260px;position:relative}
+.bld svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<div class="tape" aria-hidden="true"></div>
+<main class="wrap">
+<header class="head"><h1>你要不吃不喝幾年，才買得起房？</h1><p>輸入你的月薪和想住的城市，用政府公布的房價所得比和薪資中位數，幫你算出最殘酷的那個數字。</p></header>
+<section class="stage">
+  <div class="board" aria-live="polite">
+    <div><div class="k" id="kc">在台北市買一間中位數房屋</div><div class="n" id="years">--<small>年</small></div><div class="s">不吃不喝，才存得到全部房價</div></div>
+    <div class="s" id="age">--</div>
+  </div>
+  <div class="bld card2"><svg id="bld" role="img" aria-label="大樓，點亮的樓層代表你十年內能存到的比例"></svg></div>
+</section>
+
+<style>
+.form{background:var(--card);border-radius:20px;padding:20px;margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px 20px}
+.f label{display:block;font-weight:700;margin-bottom:6px}
+.f input[type=number],.f select{width:100%;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-size:17px;background:transparent;color:var(--ink)}
+.f input[type=range]{width:100%;accent-color:var(--o);height:32px}
+.f .h{font-size:13px;color:var(--mute);margin-top:4px}
+.rv{float:right;font-weight:900;color:var(--o)}
+</style>
+<section class="form" aria-label="輸入你的條件">
+  <div class="f"><label for="city">想買在哪裡</label><select id="city"></select></div>
+  <div class="f"><label for="sal">你的月薪（元）</label><input id="sal" type="number" inputmode="numeric" min="0" step="1000" value="40000"><div class="h">稅前、含固定津貼</div></div>
+  <div class="f"><label for="bonus">年終與獎金 <span class="rv" id="bonusv"></span></label><input id="bonus" type="range" min="0" max="12" step="0.5" value="1.5"><div class="h">換算成幾個月薪水</div></div>
+  <div class="f"><label for="sal2">另一半月薪（沒有就填 0）</label><input id="sal2" type="number" inputmode="numeric" min="0" step="1000" value="0"></div>
+  <div class="f"><label for="save">每月能存下 <span class="rv" id="savev"></span></label><input id="save" type="range" min="5" max="80" step="5" value="30"></div>
+  <div class="f"><label for="ageIn">你現在幾歲</label><input id="ageIn" type="number" inputmode="numeric" min="15" max="80" value="28"></div>
+  <div class="f"><label for="price">房價（萬元，可自行修改）</label><input id="price" type="number" inputmode="numeric" min="100" step="50"><div class="h" id="ph"></div></div>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:20px}
+.tile{background:var(--card);border-radius:18px;padding:16px 18px;border-left:0}
+.tile b{display:block;font-size:14px;color:var(--mute);font-weight:700}
+.tile .v{font-size:clamp(28px,7vw,36px);font-weight:900;white-space:nowrap}
+.tile p{margin:4px 0 0;font-size:15px}
+.cmp{background:var(--card);border-radius:18px;padding:18px;margin-top:14px}
+.cmp h3{font-size:20px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.row .t{height:18px;background:var(--bg);border-radius:6px;overflow:hidden}
+.row .t i{display:block;height:100%;background:var(--ink)}
+.row.me .t i{background:var(--o)}
+.row .y{text-align:right;font-weight:700;white-space:nowrap}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:18px}
+.cta{background:#151412;color:#efece4;border-radius:18px;padding:18px;margin-top:20px}
+.cta h3{font-size:20px;margin-bottom:6px}
+.cta a{color:var(--o);font-weight:700}
+.src{font-size:13px;color:var(--mute);margin-top:18px}
+.more{margin-top:22px}.more h3{font-size:18px;margin-bottom:10px}
+.more a{display:block;background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:10px;text-decoration:none;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:18px;z-index:9}
+.modal.on{display:flex}
+.modal .in{background:var(--card);border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+.modal img{width:100%;border-radius:10px;display:block}.modal p{font-size:14px;text-align:center;margin:10px 0}
+</style>
+<section class="res" id="res"></section>
+<section class="cmp"><h3>換個城市，能提早幾年？</h3><div id="cmp"></div></section>
+<div class="acts"><button class="btn" id="sh">產生我的絕望圖卡</button><button class="btn ghost" id="cp">複製連結，讓朋友也算算看</button></div>
+<section class="cta" id="cta"><h3>真的要看房了？</h3><p>台灣很多人第一間買得起的是老公寓。看屋前先用免費的<a href="https://onlyhandrubbing.github.io/kanwu/">老公寓看屋檢查工具</a>，壁癌、管線、漏水一項一項對，避免買到地雷屋。</p></section>
+<div id="more"></div>
+<p class="src">資料來源：內政部 2025 年第 2 季房價所得比（全國 9.89 倍、台北市 15.41、新北市 13.03、桃園市 8.65、台中市 11.9、台南市 9.38、高雄市 9.61）與全國中位數住宅價格 980 萬元；主計總處 2025 年本國籍全時受僱員工全年總薪資中位數 60.2 萬元、平均數 80.6 萬元。各市房價為依房價所得比推估的參考值，可自行修改。房貸以貸款 8 成、30 年、年利率 2.28% 試算。本工具僅供娛樂與參考，不構成任何財務建議。</p>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="分享卡片"><div class="in"><img id="cardimg" alt="買房絕望圖卡"><p id="tip">長按圖片即可儲存，再發到 Threads 或 IG</p><div class="acts"><button class="btn" id="dl">儲存圖片</button><button class="btn ghost" id="close">關閉</button></div></div></div>
+<canvas id="cv" width="1080" height="1350" hidden></canvas>
+
+<script>window.MORE_LINKS=[{"t": "你是哪種台灣社畜？12 題人格測驗", "url": "https://onlyhandrubbing.github.io/baokuan/shechu.html"}, {"t": "雙人默契大考驗：朋友能猜對你幾題？", "url": "https://onlyhandrubbing.github.io/baokuan/moqi.html"}, {"t": "全台稀有度：每幾個人才有一個你？", "url": "https://onlyhandrubbing.github.io/baokuan/xiyou.html"}]</script>
+<script>
+{
+const MORE=window.MORE_LINKS||[];
+// price estimates (萬元) derived from 房價所得比 × estimated household disposable income
+const C=[['台北市',2000],['新北市',1370],['台中市',1190],['高雄市',870],['台南市',850],['桃園市',910],['全國中位數',980]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('city').innerHTML=C.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');
+const KEY='maifang-v1';
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+['city','sal','bonus','sal2','save','ageIn','price'].forEach(k=>{if(st[k]!=null)$(k).value=st[k]});
+if(!$('price').value)$('price').value=C[0][1];
+const fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:0});
+const f1=n=>(Math.round(n*10)/10).toFixed(1);
+// lognormal salary percentile: median 60.2, mean 80.6 (萬/年)
+const MU=Math.log(60.2),SG=Math.sqrt(2*Math.log(80.6/60.2));
+function ncdf(x){const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+function pmt(P,r,n){r/=12;return P*r/(1-Math.pow(1+r,-n))}
+let cur={};
+function calc(src){
+  if(src==='city')$('price').value=C[$('city').value][1];
+  const ci=+$('city').value,price=Math.max(100,+$('price').value||C[ci][1]),sal=Math.max(0,+$('sal').value||0),sal2=Math.max(0,+$('sal2').value||0),bonus=+$('bonus').value,save=+$('save').value/100,age=+$('ageIn').value||28;
+  $('bonusv').textContent=bonus+' 個月';$('savev').textContent=Math.round(save*100)+'%';
+  $('ph').textContent='推估值：'+C[ci][0]+' 約 '+fmt(C[ci][1])+' 萬';
+  const yIncome=(sal*(12+bonus)+sal2*(12+bonus))/1e4; // 萬
+  const nofood=yIncome>0?price/yIncome:Infinity;
+  const ySave=yIncome*save,down=price*.2,downY=ySave>0?down/ySave:Infinity,allY=ySave>0?price/ySave:Infinity;
+  const mon=pmt(price*.8*1e4,.0228,360),monInc=(sal+sal2)*(12+bonus)/12,ratio=monInc>0?mon/monInc:Infinity;
+  const pct=sal>0?ncdf((Math.log(sal*(12+bonus)/1e4)-MU)/SG):0;
+  const drinks=price*1e4/60;
+  cur={city:C[ci][0],nofood,downY,allY,age,ratio,pct,price};
+  $('kc').textContent='在'+C[ci][0]+'買一間 '+fmt(price)+' 萬的房子';
+  $('years').innerHTML=(isFinite(nofood)?f1(nofood):'∞')+'<small>年</small>';
+  $('age').textContent=isFinite(allY)?`照現在的存法，全額存到要 ${f1(allY)} 年，那時你 ${Math.round(age+allY)} 歲。`:'先填月薪，才算得出來。';
+  $('res').innerHTML=[
+   ['存到 2 成頭期款',isFinite(downY)?f1(downY)+' 年':'--',`頭期款約 ${fmt(down)} 萬，存好時你 ${isFinite(downY)?Math.round(age+downY):'--'} 歲`],
+   ['房貸每月要繳',fmt(mon)+' 元',isFinite(ratio)?`佔你們家月收入的 ${Math.round(ratio*100)}%，${ratio>.5?'超過一半，非常吃緊':ratio>.33?'超過三分之一，偏重':'還算負擔得起'}`:'--'],
+   ['你的年薪在全台排名',sal?'贏過 '+Math.round(pct*100)+'%':'--','和本國籍全時上班族相比（推估）'],
+   ['這間房子等於',fmt(drinks)+' 杯','60 元的手搖飲，一天一杯要喝 '+fmt(drinks/365)+' 年']
+  ].map(t=>`<div class="tile"><b>${t[0]}</b><div class="v">${t[1]}</div><p>${t[2]}</p></div>`).join('');
+  const rows=C.slice(0,6).map(c=>({n:c[0],y:yIncome>0?c[1]/yIncome:0})).sort((a,b)=>a.y-b.y),mx=Math.max(...rows.map(r=>r.y),1);
+  const best=rows[0];
+  $('cmp').innerHTML=rows.map(r=>`<div class="row${r.n===C[ci][0]?' me':''}"><span>${r.n}</span><div class="t"><i style="width:${r.y/mx*100}%"></i></div><span class="y">${f1(r.y)} 年</span></div>`).join('')+(yIncome>0&&best.n!==C[ci][0]&&ci<6?`<p>搬到${best.n}，不吃不喝的年數可以少 ${f1(nofood-best.y)} 年。</p>`:'');
+  drawB(isFinite(allY)?Math.min(1,10/allY):0);
+  try{const o={};['city','sal','bonus','sal2','save','ageIn','price'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+}
+const svg=$('bld');
+function drawB(p){
+  const W=svg.clientWidth||300,H=svg.clientHeight||260,fl=12,bw=Math.min(W*.5,200),x=(W-bw)/2,top=24,fh=(H-top-30)/fl,lit=Math.round(p*fl);
+  let s=`<rect x="${x-14}" y="${H-30}" width="${bw+28}" height="10" fill="currentColor" opacity=".4"/><rect x="${x}" y="${top}" width="${bw}" height="${H-top-30}" rx="4" fill="#151412"/><rect x="${x+bw-12}" y="${top}" width="12" height="${H-top-30}" fill="#000" opacity=".35"/>`;
+  for(let i=0;i<fl;i++){const y=H-30-(i+1)*fh;for(let j=0;j<4;j++){const wx=x+10+j*(bw-20)/4;s+=`<rect x="${wx+3}" y="${y+fh*.22}" width="${(bw-20)/4-8}" height="${fh*.56}" rx="2" fill="${i<lit?'#ff7a00':'#3a3833'}"/>`}}
+  s+=`<line x1="${x+bw/2}" y1="${top}" x2="${x+bw/2}" y2="4" stroke="#ff7a00" stroke-width="4"/>`;
+  s+=`<text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="currentColor">10 年能存到 ${Math.round(p*100)}% 的房價</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(()=>calc());ro.observe(svg);
+['city','sal','bonus','sal2','save','ageIn','price'].forEach(k=>$(k).addEventListener('input',()=>calc(k)));
+$('more').innerHTML=MORE.length?`<div class="more"><h3>再玩一個</h3>${MORE.map(m=>`<a href="${esc(m.url)}">${esc(m.t)}</a>`).join('')}</div>`:'';
+$('cp').onclick=async()=>{const u=location.href.split('#')[0];try{await navigator.clipboard.writeText(`我在${cur.city}買房要不吃不喝 ${f1(cur.nofood)} 年，你呢？ ${u}`);$('cp').textContent='已複製'}catch(e){$('cp').textContent=u}};
+function wt(c,t,x,y,w,lh){let l='';for(const ch of t){if(c.measureText(l+ch).width>w){c.fillText(l,x,y);l=ch;y+=lh}else l+=ch}c.fillText(l,x,y);return y}
+$('sh').onclick=async()=>{
+  try{await document.fonts.ready}catch(e){}
+  const cv=$('cv'),c=cv.getContext('2d'),F='"Noto Sans TC",sans-serif';
+  c.fillStyle='#151412';c.fillRect(0,0,1080,1350);
+  for(let i=-2;i<30;i++){c.fillStyle=i%2?'#ff7a00':'#151412';c.beginPath();c.moveTo(i*50,0);c.lineTo(i*50+50,0);c.lineTo(i*50+20,40);c.lineTo(i*50-30,40);c.fill()}
+  c.fillStyle='#efece4';c.font='700 48px '+F;c.fillText('在'+cur.city+'買房，我要不吃不喝',90,200);
+  c.fillStyle='#ff7a00';c.font='900 300px '+F;const t=isFinite(cur.nofood)?f1(cur.nofood):'∞';c.fillText(t,80,520);
+  const w=c.measureText(t).width;c.fillStyle='#efece4';c.font='900 100px '+F;c.fillText('年',100+w,520);
+  c.font='400 46px '+F;let y=650;
+  if(isFinite(cur.allY))y=wt(c,`照現在的存法，存到全部房價要 ${f1(cur.allY)} 年，那時我 ${Math.round(cur.age+cur.allY)} 歲。`,90,y,900,66)+90;
+  if(isFinite(cur.downY))y=wt(c,`光是存頭期款就要 ${f1(cur.downY)} 年。`,90,y,900,66)+90;
+  for(let i=0;i<10;i++){c.fillStyle=i<Math.round(Math.min(1,10/(cur.allY||1e9))*10)?'#ff7a00':'#3a3833';c.fillRect(90+i*92,y,76,76)}
+  c.fillStyle='#efece4';c.font='700 40px '+F;c.fillText('你要幾年？算算看：買房絕望計算機',90,1260);
+  const url=cv.toDataURL('image/png');$('cardimg').src=url;$('modal').classList.add('on');
+  $('dl').onclick=async()=>{try{if(window.claude&&claude.use){const dw=await claude.use('downloads');if(dw){const bb=await(await fetch(url)).blob();await dw.save({filename:'maifang.png',data:bb});return}}}catch(e){}try{const b=await(await fetch(url)).blob(),f=new File([b],'maifang.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+    try{const a=document.createElement('a');a.href=url;a.download='maifang.png';a.click()}catch(e){}$('tip').textContent='如果沒有開始下載，請長按上面的圖片儲存'};
+};
+$('close').onclick=()=>$('modal').classList.remove('on');
+calc();
+}
+</script>
+</body>
+</html>

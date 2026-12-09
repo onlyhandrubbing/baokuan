@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雙人默契大考驗</title>
+<meta name="claude:search" content="雙人默契測驗：一個人先回答 10 題關於自己的問題，產生專屬連結或代碼傳給朋友、另一半，對方猜你的答案，最後算出默契分數與等級，可存成圖卡分享。類似朋友默契問答、情侶默契考題的網頁小遊戲。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 朋友之間的起鬨，輕快好笑
+   IDEA 兩張對著放的考卷，一張出題一張作答
+   PICTURE 兩個圓形頭像中間連一條會變粗的線，分數越高越亮
+   COLOUR 鈷藍底、白卡、檸檬黃強調
+   TYPE Noto Sans TC 900 / 400
+   LAYOUT 手機單欄：圖、題目、按鈕 */
+:root{color-scheme:light dark;--bg:light-dark(#2342ff,#0d1340);--ink:light-dark(#ffffff,#eef0ff);--card:light-dark(#ffffff,#1a2160);--cink:light-dark(#0e1240,#eef0ff);--y:#ffe93b;--mute:light-dark(#5a6090,#a9b0e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button,input{font:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:24px 18px 48px}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:22px}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--y);color:#0e1240;font-weight:900;font-size:18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--cink);border:2px solid currentColor}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+input{width:100%;min-height:52px;border:2px solid var(--mute);border-radius:14px;padding:10px 14px;font-size:17px;background:transparent;color:var(--cink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.duo{height:150px;position:relative;margin:4px 0 18px}
+.duo svg{width:100%;height:100%}
+.hero h1{font-size:clamp(34px,9vw,50px);font-weight:900;color:var(--ink)}
+.hero .sub{margin:12px 0 22px;font-size:17px;opacity:.9}
+.steps{display:grid;gap:10px;margin:0 0 20px;padding:0;list-style:none}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.steps b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--y);color:#0e1240;display:grid;place-items:center;font-size:15px}
+.or{display:flex;gap:8px;margin-top:12px}
+.or input{flex:1}
+.or button{flex:none;width:auto;padding:0 18px}
+.lbl{font-weight:700;margin:0 0 8px;display:block}
+.err{color:#d2203a;font-size:14px;min-height:20px;margin-top:6px}
+</style>
+<main class="wrap" id="app"></main>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px;color:var(--ink)}
+.bar{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--y);transition:width .3s}
+.q h2{font-size:clamp(22px,6vw,28px);font-weight:900;margin-bottom:16px}
+.who{font-size:14px;color:var(--mute);margin-bottom:6px}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--mute);background:transparent;color:var(--cink);border-radius:14px;padding:14px 16px;margin-bottom:10px;min-height:56px;font-size:17px;cursor:pointer;transition:background .15s}
+.opt.ok{background:#1fbf6a;border-color:#1fbf6a;color:#fff}
+.opt.no{background:#e2364d;border-color:#e2364d;color:#fff}
+.fb{font-weight:900;min-height:28px;text-align:center}
+</style>
+
+<style>
+.big{font-size:clamp(72px,24vw,120px);font-weight:900;line-height:1;text-align:center;color:var(--ink)}
+.big small{font-size:.35em}
+.tier{text-align:center;font-size:clamp(26px,7vw,34px);font-weight:900;color:var(--y);margin:8px 0 4px}
+.tdesc{text-align:center;color:var(--ink);opacity:.9;margin:0 0 20px}
+.acts{display:grid;gap:12px;margin-top:16px}
+.linkbox{background:rgba(14,18,64,.06);border-radius:14px;padding:12px;word-break:break-all;font-size:14px;margin:12px 0}
+.codebig{font-size:26px;font-weight:900;letter-spacing:.08em;text-align:center;margin:6px 0}
+.rev{margin-top:18px;font-size:15px}
+.rev div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(128,128,160,.3);padding:8px 0}
+.rev span:last-child{text-align:right;flex:none;max-width:50%}
+.note{font-size:13px;opacity:.8;text-align:center;margin-top:18px;color:var(--ink)}
+.more{margin-top:26px}
+.more h3{color:var(--ink);font-size:18px;margin-bottom:10px}
+.more a{display:block;background:var(--card);color:var(--cink);border-radius:14px;padding:12px 14px;margin-bottom:10px;text-decoration:none;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:18px;z-index:9}
+.modal.on{display:flex}
+.modal .in{background:var(--card);color:var(--cink);border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+.modal img{width:100%;border-radius:10px;display:block}
+.modal p{font-size:14px;text-align:center;margin:10px 0}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="分享卡片"><div class="in"><img id="cardimg" alt="默契分數卡片"><p id="tip">長按圖片即可儲存，再發到限動標記對方</p><div class="acts"><button class="btn" id="dl">儲存圖片</button><button class="btn ghost" id="close">關閉</button></div></div></div>
+<canvas id="cv" width="1080" height="1350" hidden></canvas>
+
+<script>window.MORE_LINKS=[{"t": "你是哪種台灣社畜？12 題人格測驗", "url": "https://onlyhandrubbing.github.io/baokuan/shechu.html"}, {"t": "買房絕望計算機：你要不吃不喝幾年？", "url": "https://onlyhandrubbing.github.io/baokuan/maifang.html"}, {"t": "全台稀有度：每幾個人才有一個你？", "url": "https://onlyhandrubbing.github.io/baokuan/xiyou.html"}]</script>
+<script>
+{
+const MORE = window.MORE_LINKS || [];
+const Q = [
+ ['我手搖飲最常點的甜度是？',['無糖','微糖、一分','半糖','全糖，人生已經夠苦']],
+ ['放假一整天沒人約，我最可能在？',['床上滑手機到天黑','一個人去咖啡廳','臨時揪人出門','打掃、整理、做家事']],
+ ['吵架之後，我通常會？',['冷戰，等對方先開口','馬上講清楚','裝沒事，過幾天就好','傳一長串訊息']],
+ ['手機電量剩多少，我會開始焦慮？',['50%','30%','10%','關機了才發現']],
+ ['如果突然中了一千萬，我第一件事？',['辭職','先跟家人說','什麼都不說，偷偷存起來','馬上訂機票出國']],
+ ['我最受不了哪一種人？',['遲到不道歉的','講話很大聲的','已讀不回的','愛炫耀的']],
+ ['吃飯時，我是哪一派？',['好吃的留到最後','好吃的先吃','邊吃邊拍照','誰快吃完誰贏']],
+ ['我理想中的約會是？',['夜市吃一輪','在家看電影叫外送','去山上或海邊走走','吃一間很貴的餐廳']],
+ ['朋友傳訊息找我，我回覆速度通常？',['秒回','幾小時內','隔天','看心情，可能永遠不會']],
+ ['我最怕的東西是？',['蟑螂','鬼','打電話給陌生人','沒有 Wi-Fi']]
+];
+const TIERS=[
+ [90,'靈魂雙胞胎','你們是不是共用一顆腦袋？這種默契可以去參加綜藝節目了。'],
+ [70,'心有靈犀','大部分都猜對，是真的有在關心對方的那種交情。'],
+ [50,'普通好朋友','熟是熟，但還有很多秘密沒被發現。'],
+ [30,'認識但不熟','你們可能需要多吃幾頓飯、多聊幾次天。'],
+ [0,'陌生人等級','你確定你們真的認識嗎？建議從自我介紹重新開始。']
+];
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const base=()=>location.href.split('#')[0];
+
+// encode: answers (10 base-4 digits) + name as hex utf8 -> "m" + base36 + "-" + hex + check
+function hex(s){return Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function unhex(h){const b=new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));return new TextDecoder().decode(b)}
+function enc(ans,name){let n=0;ans.forEach(a=>n=n*4+a);n=(n^0x5a5a5)>>>0;const ck=(ans.reduce((s,a,i)=>s+a*(i+3),0)%36).toString(36);return 'm'+n.toString(36)+ck+'-'+hex(name.slice(0,12))}
+function dec(code){
+  const m=/^m([0-9a-z]+)-([0-9a-f]*)$/i.exec(code.trim().replace(/^.*#/,''));if(!m)return null;
+  const body=m[1].toLowerCase(),ck=body.slice(-1);let n=(parseInt(body.slice(0,-1),36)^0x5a5a5)>>>0;
+  const ans=[];for(let i=0;i<10;i++){ans.unshift(n%4);n=Math.floor(n/4)}
+  if((ans.reduce((s,a,i)=>s+a*(i+3),0)%36).toString(36)!==ck)return null;
+  let name='朋友';try{if(m[2])name=unhex(m[2])}catch(e){}
+  return {ans,name};
+}
+function duoSVG(p){const w=Math.max(2,p/100*14);return `<svg viewBox="0 0 320 150" aria-hidden="true"><line x1="80" y1="75" x2="240" y2="75" stroke="#ffe93b" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${p>0?'none':'6 8'}"/><circle cx="80" cy="75" r="52" fill="#fff"/><circle cx="240" cy="75" r="52" fill="#ffe93b"/><circle cx="66" cy="68" r="6" fill="#0e1240"/><circle cx="94" cy="68" r="6" fill="#0e1240"/><path d="M64 92q16 14 32 0" stroke="#0e1240" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="226" cy="68" r="6" fill="#0e1240"/><circle cx="254" cy="68" r="6" fill="#0e1240"/><path d="M224 90q16 14 32 0" stroke="#0e1240" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`}
+
+function home(err){
+  app.innerHTML=`<section class="hero"><div class="duo">${duoSVG(60)}</div>
+  <h1>你們到底有多懂彼此？</h1>
+  <p class="sub">先回答 10 題關於你的問題，把連結傳給朋友、另一半或家人，看他能猜對幾題。</p>
+  <div class="card"><ol class="steps"><li><b>1</b><span>你出題：回答 10 題關於自己的事</span></li><li><b>2</b><span>傳連結給對方，讓他來猜你的答案</span></li><li><b>3</b><span>算出默契分數，存成圖卡互相曬</span></li></ol>
+  <label class="lbl" for="nm">你的暱稱</label><input id="nm" maxlength="12" placeholder="例如：小美" autocomplete="nickname">
+  <div style="height:14px"></div><button class="btn" id="go">開始出題</button>
+  <div style="height:22px"></div><label class="lbl" for="cd">朋友給了你代碼？</label>
+  <div class="or"><input id="cd" placeholder="貼上連結或代碼"><button class="btn" id="cgo">作答</button></div><div class="err" id="err">${esc(err||'')}</div></div>
+  ${moreHTML()}</section>`;
+  try{document.getElementById('nm').value=localStorage.getItem('moqi-name')||''}catch(e){}
+  document.getElementById('go').onclick=()=>{const n=document.getElementById('nm').value.trim()||'神秘人';try{localStorage.setItem('moqi-name',n)}catch(e){}make(n,0,[])};
+  document.getElementById('cgo').onclick=()=>{const d=dec(document.getElementById('cd').value);d?guess(d,0,[]):home('這個代碼好像不對，再檢查一次')};
+}
+function moreHTML(){return MORE.length?`<div class="more"><h3>再玩一個</h3>${MORE.map(m=>`<a href="${esc(m.url)}">${esc(m.t)}</a>`).join('')}</div>`:''}
+
+function make(name,i,ans){
+  const [t,o]=Q[i];
+  app.innerHTML=`<section class="q"><div class="top"><div class="bar"><i style="width:${i*10}%"></i></div><b>${i+1}/10</b></div>
+  <div class="card"><div class="who">${esc(name)} 出題中，請照實回答</div><h2>${esc(t)}</h2>${o.map((x,j)=>`<button class="opt" data-j="${j}">${esc(x)}</button>`).join('')}</div></section>`;
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.j;i<9?make(name,i+1,ans):made(name,ans)});
+  scrollTo(0,0);
+}
+function made(name,ans){
+  const code=enc(ans,name),link=base()+'#'+code;
+  app.innerHTML=`<section><div class="duo">${duoSVG(30)}</div><div class="card">
+  <h2 style="font-size:28px;font-weight:900">考卷出好了！</h2><p>把連結傳給你想考的人。對方打不開連結的話，就給他下面這組代碼。</p>
+  <div class="linkbox" id="lk">${esc(link)}</div><div class="who">代碼</div><div class="codebig">${esc(code.split('-')[0])}</div>
+  <div class="acts"><button class="btn" id="cp">複製邀請訊息</button><button class="btn ghost" id="cp2">只複製代碼</button><button class="btn ghost" id="hm">回首頁</button></div></div></section>`;
+  const msg=`我出了 10 題關於我的問題，看你猜對幾題 👉 ${link}\n（打不開就到 ${base()} 輸入代碼 ${code}）`;
+  const cp=(id,txt,ok)=>{const b=document.getElementById(id);b.onclick=async()=>{try{await navigator.clipboard.writeText(txt);b.textContent=ok}catch(e){b.textContent='請手動複製上面的文字'}}};
+  cp('cp',msg,'已複製，貼到 LINE 或 IG 傳給他');cp('cp2',code,'已複製代碼');
+  document.getElementById('hm').onclick=()=>{history.replaceState(null,'',base());home()};
+}
+function guess(d,i,g){
+  const [t,o]=Q[i];
+  app.innerHTML=`<section class="q"><div class="top"><div class="bar"><i style="width:${i*10}%"></i></div><b>${i+1}/10</b></div>
+  <div class="card"><div class="who">猜猜看，${esc(d.name)} 會怎麼回答？</div><h2>${esc(t.replace(/我/g,d.name))}</h2>${o.map((x,j)=>`<button class="opt" data-j="${j}">${esc(x)}</button>`).join('')}<div class="fb" id="fb"></div></div></section>`;
+  const bs=app.querySelectorAll('.opt');
+  bs.forEach(b=>b.onclick=()=>{
+    const j=+b.dataset.j;g[i]=j;bs.forEach(x=>x.disabled=true);
+    bs[d.ans[i]].classList.add('ok');if(j!==d.ans[i])b.classList.add('no');
+    document.getElementById('fb').textContent=j===d.ans[i]?'猜對了！':'猜錯了…';
+    setTimeout(()=>i<9?guess(d,i+1,g):done(d,g),900);
+  });
+  scrollTo(0,0);
+}
+let cur;
+function done(d,g){
+  const right=g.filter((x,i)=>x===d.ans[i]).length,p=right*10,t=TIERS.find(x=>p>=x[0]);
+  cur={p,t,name:d.name};
+  app.innerHTML=`<section><div class="duo">${duoSVG(p)}</div><div class="big">${p}<small>分</small></div>
+  <div class="tier">${esc(t[1])}</div><p class="tdesc">你和 ${esc(d.name)} 的默契：10 題猜對 ${right} 題。${esc(t[2])}</p>
+  <div class="card"><div class="acts"><button class="btn" id="sh">產生默契圖卡</button><button class="btn ghost" id="mine">換我出題考對方</button></div>
+  <div class="rev">${Q.map((q,i)=>`<div><span>${g[i]===d.ans[i]?'【對】':'【錯】'}${esc(q[0].replace(/我/g,d.name))}</span><span>${esc(q[1][d.ans[i]])}</span></div>`).join('')}</div></div>
+  <p class="note">純屬娛樂，分數低不代表感情不好，代表你們還有很多可以聊。</p>${moreHTML()}</section>`;
+  document.getElementById('sh').onclick=card;
+  document.getElementById('mine').onclick=()=>{history.replaceState(null,'',base());home()};
+  scrollTo(0,0);
+}
+function wt(c,t,x,y,w,lh){let l='';for(const ch of t){if(c.measureText(l+ch).width>w){c.fillText(l,x,y);l=ch;y+=lh}else l+=ch}c.fillText(l,x,y);return y}
+async function card(){
+  try{await document.fonts.ready}catch(e){}
+  const cv=document.getElementById('cv'),c=cv.getContext('2d'),F='"Noto Sans TC",sans-serif';
+  c.fillStyle='#2342ff';c.fillRect(0,0,1080,1350);
+  c.strokeStyle='#ffe93b';c.lineCap='round';c.lineWidth=Math.max(6,cur.p/100*40);c.beginPath();c.moveTo(330,300);c.lineTo(750,300);c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.arc(330,300,140,0,7);c.fill();c.fillStyle='#ffe93b';c.beginPath();c.arc(750,300,140,0,7);c.fill();
+  for(const cx of [330,750]){c.fillStyle='#0e1240';c.beginPath();c.arc(cx-38,280,16,0,7);c.arc(cx+38,280,16,0,7);c.fill();c.strokeStyle='#0e1240';c.lineWidth=14;c.beginPath();c.arc(cx,320,44,.2,Math.PI-.2);c.stroke()}
+  c.fillStyle='#fff';c.textAlign='center';c.font='900 300px '+F;const nw=c.measureText(String(cur.p)).width;c.fillText(cur.p,540,780);
+  c.textAlign='left';c.font='900 70px '+F;c.fillText('分',540+nw/2+16,780);c.textAlign='center';
+  c.fillStyle='#ffe93b';c.font='900 96px '+F;c.fillText(cur.t[1],540,920);
+  c.fillStyle='#fff';c.font='400 44px '+F;wt(c,'我和 '+cur.name+' 的默契分數',540,1020,900,60);
+  c.fillStyle='#ffe93b';c.fillRect(90,1160,900,110);c.fillStyle='#0e1240';c.font='900 46px '+F;c.fillText('你跟你朋友有多懂彼此？來考考看',540,1232);
+  const url=cv.toDataURL('image/png');document.getElementById('cardimg').src=url;document.getElementById('modal').classList.add('on');
+  document.getElementById('dl').onclick=async()=>{try{if(window.claude&&claude.use){const dw=await claude.use('downloads');if(dw){const bb=await(await fetch(url)).blob();await dw.save({filename:'moqi.png',data:bb});return}}}catch(e){}
+    try{const b=await(await fetch(url)).blob(),f=new File([b],'moqi.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+    try{const a=document.createElement('a');a.href=url;a.download='moqi.png';a.click()}catch(e){}
+    document.getElementById('tip').textContent='如果沒有開始下載，請長按上面的圖片儲存';
+  };
+}
+document.getElementById('close').onclick=()=>document.getElementById('modal').classList.remove('on');
+function route(){const h=location.hash.slice(1);const d=h?dec(h):null;d?guess(d,0,[]):home()}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
